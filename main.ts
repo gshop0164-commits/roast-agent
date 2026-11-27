@@ -16,7 +16,7 @@
 //
 // Run locally:  mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const beats = [
@@ -32,7 +32,16 @@ const target = join(outDir, 'entry.txt');
 const chars = [...ROAST].length;
 if (chars > 200) throw new Error(`roast is ${chars} characters, over the 200 limit`);
 if (ROAST.includes('\n') || !ROAST.trim()) throw new Error('roast must be one non-blank line');
+// A roast lands or dies on its last beat, so refuse a trailing space or a
+// doubled space anywhere: either would blunt the punchline for nothing.
+if (ROAST !== ROAST.trim() || ROAST.includes('  ')) {
+  throw new Error('roast has stray whitespace');
+}
 
 mkdirSync(outDir, { recursive: true });
 writeFileSync(target, ROAST, 'utf8');
-console.log(`wrote ${target} (${chars} characters)`);
+const readBack = readFileSync;
+if (readBack(target, 'utf8') !== ROAST) {
+  throw new Error('round-trip check failed: entry.txt does not match the checked roast');
+}
+console.log(`wrote ${target} (${chars} characters, ${ROAST.split(' ').length} words)`);
